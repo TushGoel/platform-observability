@@ -3,7 +3,7 @@ Alarm suppressor — silence alerts during planned maintenance windows.
 
 Problem: during deployments and migrations, services are intentionally
 degraded. Without alarm suppression, oncall is paged for expected behavior.
-At high deployment volume (30-40/week), this creates alert fatigue that
+At high deployment volume, this creates alert fatigue that
 causes engineers to ignore real incidents.
 
 The suppressor maintains a list of active maintenance windows. When an
