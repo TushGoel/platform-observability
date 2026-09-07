@@ -9,7 +9,7 @@ Production observability patterns — SLOs/SLIs with error budgets, burn rate al
 
 Built on the principle: **you cannot improve what you cannot measure.** Every production platform needs three pillars of observability — metrics, traces, and SLOs — implemented consistently across services.
 
-These patterns are designed for platforms where SLO breaches have real customer impact. The system this was built on serves **500,000+ end customers** and processes millions of assets in an ongoing large-scale BI migration. A burn rate alert firing at 14.4× isn't an abstract metric — it's a signal that hundreds of thousands of customers are about to notice a problem.
+These patterns are designed for platforms where SLO breaches have real customer impact. The system this was built on serves a large multi-tenant customer base and processes a large volume of assets in an ongoing data migration. A burn rate alert firing at 14.4× isn't an abstract metric — it's a signal that a large number of customers are about to notice a problem.
 
 ---
 
@@ -267,7 +267,7 @@ This is a **pattern library**, not a replacement for a monitoring platform. It m
 
 | Repo | What It Is |
 |------|-----------|
-| **[agentic-ops](https://github.com/TushGoel/agentic-ops)** | Full system design — 5,000+ dashboards and SLO-based alerting in production |
+| **[agentic-ops](https://github.com/TushGoel/agentic-ops)** | Full system design — a large fleet of dashboards and SLO-based alerting in production |
 | **[production-mcp-server](https://github.com/TushGoel/production-mcp-server)** | MCP governance layer — audit trails and latency tracking per invocation |
 | **[agent-eval-framework](https://github.com/TushGoel/agent-eval-framework)** | Agent quality measurement — accuracy SLOs for LLM agents |
 | **[llm-orchestration](https://github.com/TushGoel/llm-orchestration)** | LLM Gateway — per-provider latency and cost observability |
