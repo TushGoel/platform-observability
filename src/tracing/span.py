@@ -1,12 +1,12 @@
 """
 Distributed tracing — spans, trace context propagation, and timing.
 
-Production pattern: instrument every service call with a span. Propagate
-trace context across service boundaries so you can reconstruct the full
-request journey from a single trace ID.
+Instrument each operation with a span; nested spans share the trace ID
+so the request path can be reconstructed from a single trace ID.
 
-Compatible with OpenTelemetry context model — swap this implementation
-with the otel SDK for production without changing instrumentation sites.
+Modelled on OpenTelemetry span/context concepts. Moving to the OTel SDK
+means changing calls to start_as_current_span. Cross-service: pass
+trace_id explicitly (no header inject/extract).
 """
 
 import time
@@ -61,7 +61,7 @@ class Tracer:
     Lightweight distributed tracer.
 
     Creates spans with trace context and records them in memory.
-    In production: replace with OpenTelemetry SDK — same API surface.
+    Modelled on OpenTelemetry span/context concepts (not API-compatible).
 
     Usage:
         tracer = Tracer(service_name="deployment-service")
@@ -90,6 +90,7 @@ class Tracer:
         trace_id: Optional[str] = None,
     ) -> Generator[Span, None, None]:
         """Context manager that creates, yields, and closes a span."""
+        prev_trace_id = self._current_trace_id
         tid = trace_id or self._current_trace_id or self.new_trace()
         span_id = str(uuid.uuid4()).replace("-", "")[:8]
         parent_id = self._current_span_id
@@ -103,6 +104,7 @@ class Tracer:
 
         prev_span_id = self._current_span_id
         self._current_span_id = span_id
+        self._current_trace_id = tid
 
         try:
             yield span
@@ -113,6 +115,7 @@ class Tracer:
             span.end()
             self._spans.append(span)
             self._current_span_id = prev_span_id
+            self._current_trace_id = prev_trace_id
 
     def get_trace(self, trace_id: str) -> list[Span]:
         return [s for s in self._spans if s.context.trace_id == trace_id]

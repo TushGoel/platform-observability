@@ -1,3 +1,3 @@
-"""Platform Observability — production patterns for SLOs, distributed tracing, and metrics."""
+"""Platform Observability — patterns for SLOs, burn-rate alerts, tracing, and metrics."""
 
 __version__ = "0.1.0"

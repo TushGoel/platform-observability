@@ -83,3 +83,19 @@ def test_alert_str_representation():
     assert "PAGE" in s
     assert "burn_rate" in s
     assert "exhaustion_in" in s
+
+
+def test_exhaustion_uses_slo_window_not_alert_window():
+    # 14.4x on a 30-day (720h) SLO with full budget: 720 / 14.4 = 50h
+    calc = BurnRateCalculator("api", target=0.999, slo_window_days=30)
+    calc.record_window(window_hours=1.0, good=9856, bad=144)
+    hours = calc.time_to_exhaustion_hours(1.0, budget_remaining=1.0)
+    assert hours == pytest.approx(50.0, rel=0.01)
+
+
+def test_threshold_exactly_met_fires_despite_float_error():
+    # 30 bad / 10000 = 0.003; 0.003 / 0.001 evaluates to 2.9999999999999996
+    calc = _calculator(target=0.999)
+    calc.record_window(window_hours=72.0, good=9970, bad=30)
+    alerts = calc.check_alerts(budget_remaining=0.5)
+    assert any(a.threshold.label == "long-burn-3d" for a in alerts)

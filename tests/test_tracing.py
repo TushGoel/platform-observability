@@ -49,3 +49,21 @@ def test_get_trace_returns_all_spans():
             pass
     spans = tracer.get_trace(trace_id)
     assert len(spans) == 2
+
+
+def test_separate_root_spans_get_separate_traces():
+    tracer = Tracer("test-service")
+    with tracer.start_span("first") as first:
+        pass
+    with tracer.start_span("second") as second:
+        pass
+    assert first.context.trace_id != second.context.trace_id
+
+
+def test_child_inherits_explicit_trace_id():
+    tracer = Tracer("test-service")
+    with tracer.start_span("remote_parent", trace_id="abcd1234abcd1234") as parent:
+        with tracer.start_span("child") as child:
+            pass
+    assert child.context.trace_id == "abcd1234abcd1234"
+    assert child.context.parent_span_id == parent.context.span_id

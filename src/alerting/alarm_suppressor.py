@@ -11,7 +11,7 @@ alarm fires, the suppressor checks whether it falls within a window for
 that service. Suppressed alarms are logged (not silently dropped) so there
 is a complete audit trail.
 
-In production: integrate with CloudWatch composite alarms or SNS filter
+In a deployment: integrate with CloudWatch composite alarms or SNS filter
 policies to gate alarm delivery at the infrastructure level.
 
 Usage:
@@ -19,13 +19,13 @@ Usage:
 
     # Register a maintenance window before starting a deployment
     window_id = suppressor.open_window(
-        service="dashboard-cicd",
+        service="checkout-service",
         reason="Planned deployment d-abc123",
         duration_minutes=30,
     )
 
     # During the window, alarms are suppressed
-    result = suppressor.check("dashboard-cicd", alarm_name="DeploymentErrorRate")
+    result = suppressor.check("checkout-service", alarm_name="DeploymentErrorRate")
     # result.suppressed == True
 
     # After deployment completes, close the window

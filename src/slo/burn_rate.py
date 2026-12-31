@@ -3,12 +3,18 @@ Burn rate alerting for SLOs.
 
 Burn rate = how fast the error budget is being consumed relative to
 the allowed pace. A burn rate of 1.0 means budget depletes exactly
-at window end. 14.4x = budget gone in 2 hours (critical page).
+at the end of the SLO window. For a 30-day SLO window, 14.4x = budget
+gone in ~2 days (2% of the budget per hour).
 
-Standard multi-window alerting (Google SRE Book):
-  Fast burn  (1h + 5m):  rate >= 14.4x  — page immediately
-  Slow burn  (6h + 30m): rate >= 6.0x   — page
-  Long burn  (3d + 6h):  rate >= 3.0x   — ticket
+Default thresholds (single window each; the 14.4x/1h and 6x/6h page
+thresholds follow the Google SRE Workbook, "Alerting on SLOs"; the 3x/3d
+ticket threshold is this library's choice — the Workbook uses 1x):
+  Fast burn  (1h):  rate >= 14.4x  — page
+  Slow burn  (6h):  rate >= 6.0x   — page
+  Long burn  (3d):  rate >= 3.0x   — ticket
+
+The Workbook pairs each long window with a short confirmation window
+(1h + 5m, 6h + 30m, 3d + 6h). That pairing is not implemented here.
 """
 
 from __future__ import annotations
@@ -32,7 +38,7 @@ class BurnRateThreshold:
     label: str
 
 
-# Google SRE Book multi-window burn rate thresholds
+# Default burn rate thresholds (see module docstring for the source)
 DEFAULT_THRESHOLDS = [
     BurnRateThreshold(window_hours=1.0,  rate=14.4, severity=AlertSeverity.PAGE,   label="fast-burn-1h"),
     BurnRateThreshold(window_hours=6.0,  rate=6.0,  severity=AlertSeverity.PAGE,   label="slow-burn-6h"),
@@ -103,9 +109,11 @@ class BurnRateCalculator:
         slo_name: str,
         target: float,
         thresholds: Optional[list[BurnRateThreshold]] = None,
+        slo_window_days: float = 30.0,
     ) -> None:
         self.slo_name = slo_name
         self.target = target
+        self.slo_window_hours = slo_window_days * 24
         self.thresholds = thresholds or DEFAULT_THRESHOLDS
         self._windows: dict[float, BurnRateWindow] = {}
 
@@ -123,7 +131,7 @@ class BurnRateCalculator:
 
         Allowed error rate = (1 - SLO target).
         burn_rate=1.0 → consuming budget at exactly the allowed pace.
-        burn_rate=14.4 → budget exhausts in 1/14.4 of the window.
+        burn_rate=14.4 → budget exhausts in 1/14.4 of the SLO window.
         """
         window = self._windows.get(window_hours)
         if window is None or window.total_events == 0:
@@ -138,8 +146,8 @@ class BurnRateCalculator:
         rate = self.burn_rate(window_hours)
         if rate is None or rate <= 0:
             return None
-        # budget_remaining / rate gives fraction of window remaining
-        return (budget_remaining * window_hours) / rate
+        # At rate 1.0 the full budget lasts the whole SLO window
+        return (budget_remaining * self.slo_window_hours) / rate
 
     def check_alerts(self, budget_remaining: float = 1.0) -> list[BurnRateAlert]:
         """
@@ -153,7 +161,8 @@ class BurnRateCalculator:
             rate = self.burn_rate(threshold.window_hours)
             if rate is None:
                 continue
-            if rate >= threshold.rate:
+            # Small tolerance so float error (e.g. 2.9999999 vs 3.0) does not hide an alert
+            if rate >= threshold.rate - 1e-9:
                 alerts.append(BurnRateAlert(
                     slo_name=self.slo_name,
                     threshold=threshold,

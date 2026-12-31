@@ -1,7 +1,7 @@
 """
 Metrics collector — counters, gauges, histograms, and latency percentiles.
 
-Production pattern: instrument every service boundary. Emit to your
+Pattern: instrument every service boundary. Emit to your
 metrics backend (CloudWatch, Prometheus, Datadog) from a single collector
 so you can swap backends without changing instrumentation code.
 """
@@ -25,7 +25,7 @@ class MetricsCollector:
     """
     In-process metrics collector.
 
-    Tracks counters, gauges, and histograms. In production,
+    Tracks counters, gauges, and histograms. In a deployment,
     flush to CloudWatch, Prometheus, or Datadog periodically.
 
     Usage:

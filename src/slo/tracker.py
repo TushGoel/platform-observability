@@ -1,7 +1,7 @@
 """
 SLO (Service Level Objective) tracker.
 
-Production pattern: define what "good" looks like for your service,
+Pattern: define what "good" looks like for your service,
 measure it continuously, and alert before you breach your error budget.
 
 SLO = what you promise.  SLI = what you measure.  Error budget = how much
